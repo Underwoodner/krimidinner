@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Stille Nacht, eisige Nacht</title>
+<style>
+:root{--bg:#0d1420;--card:#16202f;--ink:#e8edf3;--mute:#9aa7b8;--acc:#c9a227;--red:#b3262e}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at top,#1d2b40,#0d1420 60%);color:var(--ink);font:17px/1.5 Georgia,serif;min-height:100vh}
+header{padding:40px 16px 8px;text-align:center}
+h1{font-weight:normal;letter-spacing:.06em;margin:0;font-size:1.5em}
+.sub{color:var(--mute);font-size:.85em}
+main{max-width:640px;margin:0 auto;padding:8px 14px 60px}
+.card{background:var(--card);border:1px solid #2a3a52;border-radius:12px;padding:14px 16px;margin:12px 0}
+button,input{font:inherit}
+.btn{background:#24344c;color:var(--ink);border:1px solid #3a5070;border-radius:10px;padding:10px 14px;cursor:pointer}
+.btn:active{transform:scale(.98)}
+.btn.pri{background:var(--acc);color:#1a1405;border-color:var(--acc);font-weight:bold}
+.names{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.names .btn.sel{outline:3px solid var(--acc)}
+input[type=text],input[type=password],input[type=tel]{width:100%;padding:12px;border-radius:10px;border:1px solid #3a5070;background:#0f1826;color:var(--ink);font-size:1.15em;letter-spacing:.1em;text-transform:uppercase}
+.row{display:flex;gap:8px;align-items:center}
+.row input{flex:1;min-width:0}
+.err{color:#ff8a8a;min-height:1.2em;font-size:.9em}
+.ok{color:#9be29b}
+details{background:var(--card);border:1px solid #2a3a52;border-radius:12px;margin:12px 0;overflow:hidden}
+summary{padding:14px 16px;cursor:pointer;font-size:1.05em;color:var(--acc)}
+details>div{padding:0 16px 14px}
+h3{margin:14px 0 6px;font-size:1em;color:var(--acc);text-transform:uppercase;letter-spacing:.08em}
+.mem{background:#0f1826;border-left:4px solid var(--acc);padding:6px 12px;border-radius:6px}
+.hint{border-top:1px solid #2a3a52;padding:8px 0}
+.hint .btn{padding:6px 10px;font-size:.85em;margin:3px 4px 3px 0}
+.htxt{background:#0f1826;padding:8px 10px;border-radius:6px;margin-top:6px}
+.lang{position:absolute;top:10px;right:10px;display:flex;gap:4px}
+.lang button{background:none;border:1px solid #3a5070;color:var(--mute);border-radius:6px;padding:2px 7px;font-size:.75em}
+.lang button.on{color:var(--ink);border-color:var(--acc)}
+.who{color:var(--mute);font-size:.85em;text-align:center}
+pre{background:#0f1826;padding:8px;border-radius:6px;overflow:auto;font-size:.85em}
+.fin{border:2px solid var(--red)}
+.small{font-size:.8em;color:var(--mute)}
+.snow{position:fixed;inset:0;pointer-events:none;z-index:-1}
+</style>
+</head>
+<body>
+<canvas class="snow" id="snow"></canvas>
+<div class="lang" id="lang"></div>
+<header><h1>Stille Nacht, eisige Nacht</h1><div class="sub">Hafling · 24.12.2026</div></header>
+<main id="app"></main>
+<script>
+window.onerror=(m,s,l)=>{const e=document.createElement("p");e.style.color="#f88";e.textContent="Fehler: "+m+" (Zeile "+l+")";document.body.appendChild(e)};window.onunhandledrejection=e=>window.onerror(String(e.reason),"",0);
+const PLAYERS={"Monika":["de","en"],"Thomas":["de","en"],"Lucia":["de","en"],"Luciana":["pt","en"],"Valentin":["de","en"]}, ACTS={"1":{"de":"Akt 1 · Aperitif – Der Anruf","en":"Act 1 · Aperitif – The Call"},"2":{"de":"Akt 2 · Vorspeise – Die Uhr","en":"Act 2 · Starter – The Watch"},"3":{"de":"Akt 3 · Hauptspeise – Alibis","en":"Act 3 · Main Course – Alibis"},"4":{"de":"Akt 4 · Nachspeise – Die Anklage","en":"Act 4 · Dessert – The Accusation"}};
+const T={
+ de:{pick:"Wer bist du?",pin:"Deine PIN (steht auf deiner Karte)",login:"Einloggen",wrong:"PIN falsch – bitte nochmal.",code:"Code eingeben",codeHint:"Startcode oder Lösungscode",send:"OK",bad:"Dieser Code passt nicht. Tipp: Groß/klein ist egal, Umlaute als AE/OE/UE.",unl:"Freigeschaltet: ",msg:"Nachricht der Maresciallo",mem:"Deine Erinnerung",hints:"Tipps",st:"Tipp",sure:"Wirklich den nächsten Tipp ansehen?",sol:"Auflösung",solQ:"Habt ihr eure Anklageschrift ausgefüllt und unterschrieben? Erst dann die Auflösung öffnen!",solQ2:"Ganz sicher? Die Auflösung verrät alles.",start:"Gebt jetzt den Startcode aus der Spielanleitung ein.",out:"Abmelden",wait:"entschlüsselt …",act0:"Willkommen"},
+ en:{pick:"Who are you?",pin:"Your PIN (on your card)",login:"Log in",wrong:"Wrong PIN – please try again.",code:"Enter code",codeHint:"Start code or solution code",send:"OK",bad:"This code does not fit. Tip: case doesn't matter, write umlauts as AE/OE/UE.",unl:"Unlocked: ",msg:"Message from the Maresciallo",mem:"Your memory",hints:"Hints",st:"Hint",sure:"Really show the next hint?",sol:"Solution",solQ:"Have you filled in and signed your indictment? Only then open the solution!",solQ2:"Absolutely sure? The solution reveals everything.",start:"Now enter the start code from the game instructions.",out:"Log out",wait:"decrypting …",act0:"Welcome"},
+};
+T.pt=Object.assign({},T.en,{pick:"Quem és tu?",pin:"O teu PIN (está no teu cartão)",login:"Entrar",wrong:"PIN errado – tenta outra vez.",code:"Introduzir código",mem:"A tua memória",hints:"Dicas",st:"Dica",out:"Sair",start:"Introduzam agora o código inicial das instruções do jogo."});
+const LS=k=>localStorage.getItem("kd26_"+k), SS=(k,v)=>v==null?localStorage.removeItem("kd26_"+k):localStorage.setItem("kd26_"+k,v);
+let DATA=null, lang=LS("lang")||"de", me=LS("name"), pin=LS("pin"), codes=JSON.parse(LS("codes")||"{}"), cache={}, hintOpen=JSON.parse(LS("hints")||"{}");
+const $=s=>document.querySelector(s), app=$("#app");
+const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function dec(id,pw){const o=DATA.b[id];if(!o)return null;
+ const km=await crypto.subtle.importKey("raw",new TextEncoder().encode(pw),"PBKDF2",false,["deriveKey"]);
+ const key=await crypto.subtle.deriveKey({name:"PBKDF2",salt:b64(o.s),iterations:DATA.iter,hash:"SHA-256"},km,{name:"AES-GCM",length:256},false,["decrypt"]);
+ try{const pt=await crypto.subtle.decrypt({name:"AES-GCM",iv:b64(o.i)},key,b64(o.c));return JSON.parse(new TextDecoder().decode(pt))}catch(e){return null}}
+function norm(s){return s.toUpperCase().replace(/Ä/g,"AE").replace(/Ö/g,"OE").replace(/Ü/g,"UE").replace(/ß/g,"SS").replace(/[^A-Z0-9]/g,"")}
+function L(){return T[lang]||T.de}
+function pick(o){if(!o)return"";return o[lang]||o.de||o.en||o.pt||""}
+function pickShared(o){return o[lang==="pt"?"en":lang]||o.de}
+function langBar(){const ls=me?(PLAYERS[me]||["de","en"]):["de","en","pt"];if(!ls.includes(lang))lang=ls[0];
+ $("#lang").innerHTML=ls.map(l=>`<button class="${l===lang?"on":""}" onclick="setLang('${l}')">${l.toUpperCase()}</button>`).join("")}
+function setLang(l){lang=l;SS("lang",l);render()}
+function loginView(){const pre=new URLSearchParams(location.search).get("n");let sel=pre&&PLAYERS[pre]?pre:null;
+ if(sel&&PLAYERS[sel][0]==="pt"&&!LS("lang")){lang="pt"}
+ langBar();
+ app.innerHTML=`<div class="card"><p>${L().pick}</p><div class="names">${Object.keys(PLAYERS).map(n=>`<button class="btn ${n===sel?"sel":""}" data-n="${n}">${n}</button>`).join("")}</div>
+ <p style="margin-top:16px">${L().pin}</p><div class="row"><input type="tel" id="pin" inputmode="numeric" maxlength="6" autocomplete="off"><button class="btn pri" id="go">${L().login}</button></div><div class="err" id="err"></div></div>`;
+ app.querySelectorAll(".names .btn").forEach(b=>b.onclick=()=>{sel=b.dataset.n;app.querySelectorAll(".names .btn").forEach(x=>x.classList.toggle("sel",x===b));if(PLAYERS[sel][0]==="pt"){lang="pt";SS("lang","pt");langBar()}});
+ $("#go").onclick=async()=>{if(!sel){$("#err").textContent=L().pick;return}$("#err").textContent=L().wait;
+  const p=$("#pin").value.trim();const r=await dec(`p|${sel}|0`,`${sel}|${p}|LOGIN`);
+  if(!r){$("#err").textContent=L().wrong;return}me=sel;pin=p;SS("name",me);SS("pin",pin);cache={};render()};
+ $("#pin").onkeydown=e=>{if(e.key==="Enter")$("#go").click()}}
+async function tryCode(raw){const n=norm(raw);if(!n)return false;let hit=false;
+ for(const a of [1,2,3,4]){if(codes[a])continue;const r=await dec(`s|${a}`,n);if(r){codes[a]=n;cache["s"+a]=r;hit=a}}
+ SS("codes",JSON.stringify(codes));return hit}
+async function load(){for(const a of [1,2,3,4]){if(!codes[a])continue;
+  if(!cache["s"+a])cache["s"+a]=await dec(`s|${a}`,codes[a]);
+  if(!cache["p"+a])cache["p"+a]=await dec(`p|${me}|${a}`,`${me}|${pin}|${codes[a]}`)}
+ if(!cache.p0)cache.p0=await dec(`p|${me}|0`,`${me}|${pin}|LOGIN`)}
+function hintHTML(a,h){const k=a+"_"+h.id, open=hintOpen[k]||0;
+ let s=`<div class="hint"><b>${pickShared(h)}</b><br>`;
+ for(let i=0;i<3;i++){ if(i<open) s+=`<div class="htxt"><span class="small">${L().st} ${i+1}:</span> ${pickShared(h.t[i])}</div>`}
+ if(open<3) s+=`<button class="btn" onclick="openHint('${k}',${open})">${L().st} ${open+1} ▸</button>`;
+ return s+`</div>`}
+function openHint(k,open){if(open>0&&!confirm(L().sure))return;hintOpen[k]=open+1;SS("hints",JSON.stringify(hintOpen));render()}
+async function showFinal(){if(!confirm(L().solQ))return;if(!confirm(L().solQ2))return;
+ const r=await dec("fin",codes[4]+"|FINAL");$("#final").innerHTML=`<div class="card fin">${pickShared(r)}</div>`;$("#final").scrollIntoView({behavior:"smooth"})}
+async function mainView(){langBar();app.innerHTML=`<p class="who">${me} · <a href="#" style="color:var(--mute)" onclick="logout();return false">${L().out}</a></p><p class="small" style="text-align:center">${L().wait}</p>`;
+ await load();const last=Math.max(0,...Object.keys(codes).map(Number));
+ let h=`<p class="who">${me} · <a href="#" style="color:var(--mute)" onclick="logout();return false">${L().out}</a></p>`;
+ h+=`<div class="card"><b>${L().code}</b><div class="row" style="margin-top:6px"><input type="text" id="code" placeholder="${L().codeHint}" autocomplete="off" autocapitalize="characters"><button class="btn pri" id="cgo">${L().send}</button></div><div class="err" id="cerr"></div></div>`;
+ if(!last) h+=`<div class="card">${pick(cache.p0)}<p><b>${L().start}</b></p></div>`;
+ for(let a=last;a>=1;a--){const s=cache["s"+a]||{},p=cache["p"+a];
+  h+=`<details ${a===last?"open":""}><summary>${pickShared(ACTS[a])}</summary><div>
+  <h3>${L().msg}</h3>${pickShared(s.msg||{})}
+  <h3>${L().mem}</h3><div class="mem">${pick(p)}</div>
+  <h3>${L().hints}</h3>${(s.hints||[]).map(x=>hintHTML(a,x)).join("")}
+  ${a===4?`<p style="margin-top:16px"><button class="btn pri" onclick="showFinal()">🔒 ${L().sol}</button></p><div id="final"></div>`:""}
+  </div></details>`}
+ app.innerHTML=h;
+ $("#cgo").onclick=async()=>{$("#cerr").textContent=L().wait;$("#cerr").className="err";const hit=await tryCode($("#code").value);
+  if(!hit){$("#cerr").textContent=L().bad;return}if(navigator.vibrate)navigator.vibrate(200);render()};
+ $("#code").onkeydown=e=>{if(e.key==="Enter")$("#cgo").click()}}
+function logout(){if(!confirm(L().out+"?"))return;SS("name",null);SS("pin",null);me=null;pin=null;cache={};render()}
+function render(){me&&pin?mainView():loginView()}
+fetch("data.json",{cache:"no-store"}).then(r=>r.json()).then(d=>{DATA=d;render()});
+// leichter Schneefall
+(()=>{const c=$("#snow"),x=c.getContext("2d");let W,H,f=[];function rs(){W=c.width=innerWidth;H=c.height=innerHeight}rs();addEventListener("resize",rs);
+for(let i=0;i<70;i++)f.push({x:Math.random()*W,y:Math.random()*H,r:Math.random()*2+.5,s:Math.random()*.6+.2});
+(function t(){x.clearRect(0,0,W,H);x.fillStyle="rgba(255,255,255,.6)";for(const p of f){p.y+=p.s;p.x+=Math.sin(p.y/40)*.3;if(p.y>H){p.y=-5;p.x=Math.random()*W}x.beginPath();x.arc(p.x,p.y,p.r,0,7);x.fill()}requestAnimationFrame(t)})()})();
+</script>
+</body>
+</html>
